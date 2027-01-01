@@ -1,5 +1,6 @@
-// Pi in the import picker: its tab carries Pi's own mark, a custom provider
-// of its models.json is picked to come in, and one whose key is a command's
+// Pi in the import picker: its tab carries Pi's own mark, the custom providers
+// of its models.json are picked to come in, each with its host (one on
+// Gemini's API alone had none), and one whose key is a command's
 // output is listed, said why, and can't be picked. All APIs and keys are
 // fixtures.
 const assert = require("node:assert/strict");
@@ -17,6 +18,8 @@ const sources = () => [{
   items: [
     { ref: "relay-gpt", from: "relay-gpt", fingerprint: "gpt", status: "new",
       provider: { id: "relay-gpt", name: "Relay GPT", responses: "https://relay.example.com/v1", key: "sk-r…7c", models: ["gpt-6.2-sol"] } },
+    { ref: "relay-gemini", from: "relay-gemini", fingerprint: "gemini", status: "new",
+      provider: { id: "relay-gemini", name: "Relay Gemini", gemini: "https://gemini.example.com/v1beta", key: "sk-g…7c", models: ["gemini-4-argon"] } },
     { ref: "vault", from: "vault", fingerprint: "vault", skip: why, provider: { name: "vault" } },
   ],
 }];
@@ -42,7 +45,7 @@ for (const engine of engines) {
           if (url.pathname === "/api/importapps") {
             if (req.method() === "GET") return json(sources());
             posts.push(req.postDataJSON());
-            return json({ added: ["Relay GPT"], state: { providers: [], presets: [], excluded: [], gateway: { running: true, window: true } } });
+            return json({ added: ["Relay GPT", "Relay Gemini"], state: { providers: [], presets: [], excluded: [], gateway: { running: true, window: true } } });
           }
           if (url.pathname === "/api/gateway/trace") return new Promise(() => {});
           if (url.pathname.startsWith("/api/")) return json({});
@@ -68,6 +71,9 @@ for (const engine of engines) {
         assert((await logo.evaluate((img) => img.naturalWidth)) > 0, "Pi's mark loads");
 
         const go = picker.locator(".approw", { hasText: "Relay GPT" });
+        const gem = picker.locator(".approw", { hasText: "Relay Gemini" });
+        assert.match(await go.locator(".sub").first().textContent(), /^relay\.example\.com · /);
+        assert.match(await gem.locator(".sub").first().textContent(), /^gemini\.example\.com · /);
         const vault = picker.locator(".approw", { hasText: "vault" });
         assert.equal(await go.locator('input[type="checkbox"]').isChecked(), true);
         assert.equal(await vault.locator('input[type="checkbox"]').isDisabled(), true);
@@ -80,7 +86,7 @@ for (const engine of engines) {
 
         await picker.locator(".bar button.primary").click();
         await page.waitForFunction(() => !importingApps);
-        assert.deepEqual(posts, [{ picks: [{ source: "pi", ref: "relay-gpt", mode: "add" }] }]);
+        assert.deepEqual(posts, [{ picks: [{ source: "pi", ref: "relay-gpt", mode: "add" }, { source: "pi", ref: "relay-gemini", mode: "add" }] }]);
       });
     }
   }

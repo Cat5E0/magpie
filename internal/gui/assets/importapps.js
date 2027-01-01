@@ -18,7 +18,7 @@ window.importAppRow = function importAppRow(ia, s, it, recount, boxes) {
   if (it.from) name.append(el("span", "from", it.from));
   who.append(name);
   const bits = [];
-  const host = hostOf(p.anthropic || p.chat || p.responses || "");
+  const host = hostOf(p.anthropic || p.chat || p.responses || p.gemini || "");
   if (it.skip) bits.push(t(it.skip));
   else {
     if (host) bits.push(host);
