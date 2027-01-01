@@ -1,7 +1,7 @@
 package provider
 
 // Providers another app has already set up — CC Switch, Alma, Claude Code's
-// own settings, OpenCode's sign-ins — offered for the user to bring over: each source is read
+// own settings, OpenCode's sign-ins, Pi's custom providers — offered for the user to bring over: each source is read
 // (never written), every entry turned into the provider magpie would add,
 // and matched against what is already here, so the picker can say which are
 // new, which are already in, and which would take an id that is in use.
@@ -18,6 +18,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -59,6 +60,9 @@ type AppImport struct {
 	Reserved bool   `json:"reserved,omitempty"`
 	Off      string `json:"off,omitempty"`  // why it isn't picked by default
 	Skip     string `json:"skip,omitempty"` // why it can't be imported at all
+	// apis is the API the app asks each model on, kept as the model's own
+	// (SetModelAPI) when the provider comes in with more than one.
+	apis map[string]Protocol
 }
 
 // AppPick is one entry the user chose, and how it comes in: as a provider
@@ -89,6 +93,7 @@ var appReaders = []struct {
 	{"claude-code", "Claude Code", claudeSettingsPath, readClaudeSettings, false},
 	{"codex", "Codex", codexConfigPath, readCodexConfig, false},
 	{"opencode", "OpenCode", openCodeAuthPath, readOpenCodeAuth, true},
+	{"pi", "Pi", piModelsPath, readPiModels, false},
 }
 
 // ImportSources reads every app magpie can import from, as the user asked.
@@ -216,8 +221,33 @@ func ImportFromApps(picks []AppPick) (added []string, err error) {
 		}
 		ids = append(ids, p.ID)
 		added = append(added, p.Name)
+		if err := keepModelAPIs(p, it.apis); err != nil {
+			return added, errorf("%s: %v", p.Name, err)
+		}
 	}
 	return added, nil
+}
+
+// keepModelAPIs has each of p's models asked on the API its app asked it
+// on, when p has more than one: a relay's Claude may answer on Messages
+// alone, beside a GPT on Responses.
+func keepModelAPIs(p Provider, apis map[string]Protocol) error {
+	on := map[Protocol]bool{}
+	for _, api := range apis {
+		on[api] = true
+	}
+	if len(on) < 2 {
+		return nil
+	}
+	for _, m := range slices.Sorted(maps.Keys(apis)) {
+		if p.Base(apis[m]) == "" {
+			continue // an Azure resource's, which has its own
+		}
+		if err := SetModelAPI(p.ID+"/"+m, string(apis[m])); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // reservedID is an id no imported provider can have: the gateway's own, a

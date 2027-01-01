@@ -2718,8 +2718,8 @@ requests only (the live trace or the selected day's retained history), and a
 `+` marks a partial estimate. Calls without a session ID are listed separately;
 old history without token tiers, or a model without a known price, shows `—`.
 
-Opening the Providers page automatically checks Alma, CC Switch, Claude Code
-and Codex for local provider configurations that can be imported. With no
+Opening the Providers page automatically checks Alma, CC Switch, Claude Code,
+Codex and Pi for local provider configurations that can be imported. With no
 providers yet, a hint shows how many were found and which apps they came from;
 otherwise a small **Import local configurations** link sits beside **Add
 provider**. Both open the existing picker with only the offered configurations
@@ -2756,6 +2756,21 @@ so one of a provider magpie has no preset for is listed and skipped. Sign-ins
 skipped; add the subscription in magpie instead. OpenCode is read only when
 you open the dialog: the Providers page's automatic check leaves it out, as
 the file holds every sign-in OpenCode has. magpie never writes to it.
+
+The dialog also reads the custom providers in Pi's `models.json`
+(`PI_CODING_AGENT_DIR`, else `~/.pi/agent`): the base URL, key, headers and
+chat models of each, on the protocol its `api` names (`openai-completions`,
+`openai-responses`, `azure-openai-responses`, `anthropic-messages` or
+`google-generative-ai`). A key stored for the provider in Pi's `auth.json`
+goes before the `apiKey` beside it, as in Pi. `$NAME` in a key or header is
+read from magpie's environment, else from the login shell's, and the value is
+saved with the provider. Entries with the same key, host and headers come in
+as one provider, each model kept on the API Pi asks it on. A provider has one
+base URL per protocol, so a model at a second one is left out. Headers set on
+a single model aren't copied. An entry whose key or header is a command
+(`!…`), names a variable that isn't set, or uses another API is listed and
+skipped: magpie never runs the command. Keys of Pi's built-in providers,
+which only `auth.json` has, aren't offered.
 
 ### How magpie picks an account
 
